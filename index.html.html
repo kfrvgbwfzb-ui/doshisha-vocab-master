@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554"><title>DOSHISHA VOCAB MASTER</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--ink:#172033;--muted:#64748b;--bg:#f4f6fb;--line:#e2e8f0;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#172554,#1d4ed8);color:white;padding:24px 18px 20px}
+header .eyebrow{font-size:11px;letter-spacing:.14em;opacity:.8}h1{font-size:23px;margin:7px 0 4px}header p{margin:0;color:#dbeafe;font-size:12px}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:0 3px 14px #0f172a08}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f8fafc;border-radius:12px;padding:12px 8px;text-align:center}.stat b{display:block;font-size:22px;color:var(--navy)}.stat span{font-size:11px;color:var(--muted)}
+button,select,input{font:inherit}button{border:0;border-radius:12px;padding:13px 14px;background:var(--blue);color:white;font-weight:650;cursor:pointer}button.secondary{background:#eff6ff;color:#1d4ed8}button.ghost{background:#f1f5f9;color:#334155}button:disabled{opacity:.45}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:9px}.modes button{min-height:76px;text-align:left}.modes small{display:block;font-weight:400;opacity:.8;margin-top:5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.muted{color:var(--muted);font-size:12px}.word{font-size:30px;font-weight:750;letter-spacing:-.03em;margin:12px 0 20px}.progress{height:7px;background:#e2e8f0;border-radius:9px;overflow:hidden}.progress>i{display:block;height:100%;background:#3b82f6;width:0}
+.options{display:grid;gap:9px}.options button{background:#f8fafc;color:#172033;border:1px solid var(--line);text-align:left;font-weight:550}.options button.correct{border-color:#16a34a;background:#f0fdf4}.options button.wrong{border-color:#dc2626;background:#fef2f2}
+input[type=text]{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:12px;margin:8px 0 10px;font-size:17px}
+.result{padding:12px;border-radius:12px;margin:12px 0;background:#f8fafc;font-size:14px}.result.good{background:#f0fdf4;color:#166534}.result.bad{background:#fef2f2;color:#991b1b}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:12px}.tabs button{white-space:nowrap;padding:10px 12px;font-size:13px}.tabs button.active{background:var(--navy);color:white}
+.wordlist{display:grid;gap:8px}.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px;border:1px solid var(--line);border-radius:12px}.item b{display:block}.item small{color:var(--muted)}.item button{padding:8px 10px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
+.hidden{display:none!important}
+@media(min-width:600px){main{padding-top:22px}.word{font-size:38px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">UNIVERSITY ENTRANCE EXAM · ENGLISH</div><h1>DOSHISHA VOCAB MASTER</h1><p>同志社・関関同立レベル 英単語トレーニング</p></header>
+<main>
+<section id="home">
+ <div class="panel" id="accountPanel">
+  <div class="row" style="align-items:center">
+   <div style="flex:2"><b>Googleアカウント</b><p class="muted" id="authStatus" style="margin:5px 0 0">ログインすると学習記録をクラウドに同期します。</p></div>
+   <button id="googleLoginBtn" type="button" onclick="googleLogin()">Googleでログイン</button>
+   <button id="googleLogoutBtn" type="button" class="ghost hidden" onclick="googleLogout()">ログアウト</button>
+  </div>
+  <p class="muted" id="authMessage" role="status" aria-live="polite" style="margin:10px 0 0"></p>
+ </div>
+ <div class="panel">
+  <div class="stats"><div class="stat"><b id="total">0</b><span>収録単語</span></div><div class="stat"><b id="mastered">0</b><span>習得済み</span></div><div class="stat"><b id="missed">0</b><span>苦手単語</span></div></div>
+ </div>
+ <div class="panel"><b>学習モード</b><p class="muted">英語を見て、日本語の意味を答えよう。</p><div class="modes">
+  <button onclick="start('choice',false)">四択モード<small>4つの選択肢から選ぶ</small></button>
+  <button onclick="start('write',false)">記述モード<small>日本語訳を入力する</small></button>
+  <button class="secondary" onclick="start('choice',true)">苦手単語・四択<small>間違えた単語を集中復習</small></button>
+  <button class="secondary" onclick="start('write',true)">苦手単語・記述<small>意味を自力で思い出す</small></button>
+ </div></div>
+ <div class="panel"><b>単語リスト</b><p class="muted">収録単語・意味・正答状況を確認できます。</p><div class="row"><button class="ghost" onclick="showList('all')">すべて</button><button class="ghost" onclick="showList('missed')">苦手のみ</button><button class="ghost" onclick="showList('mastered')">習得済み</button></div></div>
+ <div class="panel"><b>データの保存・引き継ぎ</b><p class="muted">学習記録はブラウザ内に保存され、Googleログイン中はFirestoreにも自動同期されます。</p><div class="row"><button class="secondary" onclick="exportData()">学習データを書き出す</button><button class="ghost" onclick="document.getElementById('importFile').click()">データを読み込む</button></div><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
+</section>
+<section id="quiz" class="hidden">
+ <div class="panel">
+  <div class="row"><span class="muted" id="modeLabel">四択モード</span><span class="muted" style="text-align:right" id="counter"></span></div>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="word" id="questionWord"></div>
+  <div id="choiceArea" class="options"></div>
+  <div id="writeArea" class="hidden"><input id="answer" type="text" placeholder="日本語の意味を入力" autocomplete="off"><button onclick="checkWrite()">回答する</button></div>
+  <div id="feedback" class="result hidden"></div>
+  <div class="row" style="margin-top:14px"><button class="ghost" onclick="goHome()">終了する</button><button id="next" onclick="nextQuestion()" disabled>次の単語</button></div>
+ </div>
+</section>
+<section id="list" class="hidden"><div class="panel"><div class="row"><b id="listTitle">単語リスト</b><button class="ghost" onclick="goHome()">戻る</button></div><div id="words" class="wordlist" style="margin-top:12px"></div></div></section>
+<footer>Safariで開くと学習データをブラウザ内に保存できます。ファイルプレビューでは保存が制限される場合があります。</footer>
+</main>
+<script>
+const vocab = [
+["boundless","無限の、果てしない","標準"],["burial","埋葬","標準"],["cutting-edge","最先端の","標準"],["consequence","結果、重大な影響","標準"],["brooch","ブローチ","発展"],["curator","学芸員、館長","発展"],["legacy","遺産、受け継いだもの","標準"],["perpetual","永続する、絶え間ない","難関"],["permanent","永久の、恒久的な","標準"],["deter","思いとどまらせる、抑止する","難関"],["forbid","禁じる","標準"],["oblige","義務づける、恩恵を施す","難関"],["retain","保つ、保持する","標準"],["retrieve","取り戻す、回収する","標準"],["recall","思い出す、呼び戻す","標準"],["loaned out","貸し出された","標準"],["hand on","人から人へ渡す、引き継ぐ","標準"],["lend out","貸し出す（無償）","標準"],["rent out","貸し出す（有償）","標準"],["pay back","返済する、仕返しをする","標準"],["pass down","引き継ぐ、後世に伝える","標準"],["digitally","デジタル方式で","標準"],["classification","分類","標準"],["dispose","配置する、処分する","難関"],["excavate","発掘する、掘り出す","難関"],["optimistic","楽観的な","標準"],["ample","十分な、豊富な","標準"],["reluctant","気が進まない、嫌がる","難関"],["mandatory","義務的な、必須の","標準"],["comprehensive","包括的な、広範囲の","難関"],["to date","今日まで、現在まで","標準"],["previous","前の、以前の","標準"],["discard","捨てる、処分する","標準"],["edible","食べられる","標準"],["dump","投げ捨てる、どさっと置く","標準"],["underexploit","十分に活用しない","発展"],["woefully","ひどく、嘆かわしいほど","難関"],["scarce","不足して、乏しい","標準"],["insignificant","重要でない、取るに足らない","難関"],["butchery","虐殺、屠殺","発展"],["conversion","転換、改宗","標準"],["divert","そらす、転用する","難関"],["compose","構成する、作曲する","標準"],["chuck","放り投げる、捨てる","発展"],["constitute","構成する、制定する","難関"],["subordinate","下位の、従属する","難関"],["propel","推進する、駆り立てる","難関"],["superficial","表面的な、浅薄な","難関"],["inadequate","不十分な","標準"],["compulsory","義務的な、強制的な","難関"],["confidential","機密の、内密の","難関"],["conventional","従来の、慣習的な","標準"],["painstakingly","骨を折って、入念に","発展"],["halve","半分にする","標準"],["underestimate","過小評価する","標準"],["simultaneously","同時に","難関"],["comprehension","理解、理解力","標準"],["delve","探究する、掘り下げる","難関"],["note","記す、注意する","標準"],["straighten","まっすぐにする、正す","標準"],["fetch","取ってくる","標準"],["skim","ざっと読む、すくい取る","標準"],["dismiss","解雇する、退ける","標準"],["summarize","要約する","標準"],["invest","投資する、注ぎ込む","標準"],["called into action","行動を起こすよう求められた","発展"],["take in","取り込む、理解する","標準"],["use up","使い果たす","標準"],["write down","書き留める","標準"],["fire up","始動させる、奮起させる","発展"],["take away","取り去る、持ち去る","標準"],["scheme","計画、仕組み","標準"],["immensely","非常に、莫大に","難関"],["comprehend","理解する、把握する","標準"],["keen","熱心な、鋭い","標準"],["keen to","～したがっている","標準"],["excavation","発掘、採掘","標準"],["undertake","引き受ける、着手する","標準"],["ill-equipped","準備・設備が不十分な","難関"],["range from A to B","AからBまで及ぶ","標準"],
+["abundant","豊富な、たくさんの","標準"],["accumulate","蓄積する","標準"],["accommodate","収容する、適応させる","難関"],["adjacent","隣接した","標準"],["advocate","主張する、支持者","難関"],
+["ambiguous","曖昧な","難関"],["arbitrary","恣意的な、任意の","難関"],["assess","評価する、査定する","標準"],["attain","達成する、到達する","標準"],["attribute A to B","AをBのせい・おかげだと考える","難関"],
+["bias","偏見、先入観","標準"],["coherent","筋の通った、一貫した","難関"],["coincide","同時に起こる、一致する","難関"],["collapse","崩壊する、崩壊","標準"],["compensate","補償する、埋め合わせる","難関"],
+["controversial","議論を呼ぶ、物議を醸す","難関"],["convey","伝える、運ぶ","標準"],["decline","減少する、断る、衰退","標準"],["deduce","推論する、推定する","難関"],["demonstrate","証明する、実演する","標準"],
+["deprive A of B","AからBを奪う","難関"],["derive","引き出す、由来する","難関"],["diminish","減少させる、弱める","難関"],["distinguish","区別する","標準"],["diverse","多様な","標準"],
+["eliminate","取り除く、排除する","標準"],["emerge","現れる、明らかになる","標準"],["empirical","経験的な、実証的な","発展"],["enhance","高める、向上させる","標準"],["ensure","確実にする、保証する","標準"],
+["equivalent","同等の、相当するもの","標準"],["exaggerate","誇張する","標準"],["exert","（力・影響を）及ぼす","難関"],["exploit","利用する、搾取する","難関"],["facilitate","促進する、容易にする","難関"],
+["fluctuate","変動する","難関"],["fundamental","基本的な、根本的な","標準"],["generate","生み出す、発生させる","標準"],["implement","実行する、実施する","難関"],["imply","暗に意味する、ほのめかす","標準"],
+["incentive","動機、誘因","標準"],["inevitable","避けられない","標準"],["infer","推論する、推察する","標準"],["inhibit","抑制する、妨げる","難関"],["integrate","統合する、融合する","難関"],
+["interpret","解釈する、通訳する","標準"],["isolate","孤立させる、隔離する","標準"],["justify","正当化する","標準"],["likewise","同様に","標準"],["manipulate","操作する、巧みに操る","難関"],
+["nevertheless","それにもかかわらず","標準"],["obtain","手に入れる、獲得する","標準"],["persist","持続する、固執する","難関"],["phenomenon","現象","標準"],["plausible","もっともらしい、妥当な","難関"],
+["predominant","支配的な、優勢な","難関"],["prohibit","禁止する","標準"],["prominent","目立った、著名な","標準"],["proportion","割合、比率","標準"],["regardless of","～に関係なく","標準"],
+["reinforce","強化する、補強する","標準"],["relieve","和らげる、安心させる","標準"],["render","～の状態にする、与える","難関"],["resemble","似ている","標準"],["restore","回復させる、元に戻す","標準"],
+["restrict","制限する","標準"],["reveal","明らかにする、暴露する","標準"],["scarcity","不足、欠乏","難関"],["significant","重要な、かなりの","標準"],["substantial","かなりの、実質的な","難関"],
+["sustain","維持する、支える","難関"],["tentative","仮の、暫定的な","難関"],["undergo","経験する、受ける","標準"],["valid","妥当な、有効な","標準"],["whereas","～である一方で","標準"]
+].map((x,i)=>({id:i,w:x[0],m:x[1],level:x[2]}));
+// iOSのファイルプレビュー等でlocalStorageが使えない場合にも起動できるようにする
+const safeStore = {
+  get(key){ try { return window.localStorage ? localStorage.getItem(key) : null; } catch(e){ return null; } },
+  set(key,value){ try { if(window.localStorage) localStorage.setItem(key,value); } catch(e){} }
+};
+let state={};
+try { state=JSON.parse(safeStore.get('dvm-state')||'{}')||{}; } catch(e) { state={}; }
+function rec(w){return state[w]||(state[w]={ok:0,ng:0,seen:0})}
+function save(){safeStore.set('dvm-state',JSON.stringify(state));stats();if(window.dvmCloudSave)window.dvmCloudSave(state)}
+function stats(){document.getElementById('total').textContent=vocab.length;document.getElementById('mastered').textContent=vocab.filter(x=>rec(x.w).ok>=3&&rec(x.w).ng===0).length;document.getElementById('missed').textContent=vocab.filter(x=>rec(x.w).ng>0).length}
+let deck=[],idx=0,mode='choice',wrongOnly=false,current=null,locked=false,score=0;
+function start(m,wrong){mode=m;wrongOnly=wrong;deck=(wrong?vocab.filter(x=>rec(x.w).ng>0):vocab).slice().sort(()=>Math.random()-.5);if(!deck.length){alert('苦手単語はまだありません。通常モードで練習してね。');return}idx=0;score=0;document.getElementById('home').classList.add('hidden');document.getElementById('list').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');document.getElementById('modeLabel').textContent=(wrong?'苦手単語・':'')+(m==='choice'?'四択モード':'記述モード');showQ()}
+function showQ(){locked=false;current=deck[idx];document.getElementById('questionWord').textContent=current.w;document.getElementById('counter').textContent=(idx+1)+' / '+deck.length;document.getElementById('bar').style.width=(idx/deck.length*100)+'%';document.getElementById('feedback').className='result hidden';document.getElementById('next').disabled=true;document.getElementById('next').textContent=idx===deck.length-1?'結果を見る':'次の単語';document.getElementById('choiceArea').innerHTML='';document.getElementById('answer').value='';
+document.getElementById('choiceArea').classList.toggle('hidden',mode!=='choice');document.getElementById('writeArea').classList.toggle('hidden',mode!=='write');
+if(mode==='choice'){let opts=[current,...vocab.filter(x=>x.id!==current.id).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);opts.forEach(o=>{let b=document.createElement('button');b.textContent=o.m;b.onclick=()=>checkChoice(b,o);document.getElementById('choiceArea').append(b)})}}
+function grade(ok){let r=rec(current.w);r.seen++;if(ok){r.ok++;score++}else r.ng++;save();locked=true;let f=document.getElementById('feedback');f.className='result '+(ok?'good':'bad');f.textContent=(ok?'正解！':'不正解。')+'  '+current.w+'：'+current.m+'（'+current.level+'）';document.getElementById('next').disabled=false}
+function checkChoice(btn,o){if(locked)return;let ok=o.id===current.id;[...document.getElementById('choiceArea').children].forEach(b=>{b.disabled=true});btn.classList.add(ok?'correct':'wrong');grade(ok)}
+function norm(s){return s.toLowerCase().replace(/[、，。・\s]/g,'').replace(/する$/,'')}
+function checkWrite(){if(locked)return;let a=norm(document.getElementById('answer').value);let answers=current.m.split(/[、，]/).map(norm);grade(answers.some(x=>x===a)||a.length>1&&norm(current.m).includes(a))}
+function nextQuestion(){if(!locked)return;if(idx===deck.length-1){alert('演習終了！ '+score+' / '+deck.length+' 問正解');goHome();return}idx++;showQ()}
+function goHome(){document.getElementById('quiz').classList.add('hidden');document.getElementById('list').classList.add('hidden');document.getElementById('home').classList.remove('hidden');stats()}
+function showList(which){document.getElementById('home').classList.add('hidden');document.getElementById('list').classList.remove('hidden');let arr=vocab.filter(x=>which==='all'||which==='missed'&&rec(x.w).ng>0||which==='mastered'&&rec(x.w).ok>=3&&rec(x.w).ng===0);document.getElementById('listTitle').textContent=which==='all'?'全単語':which==='missed'?'苦手単語':'習得済み';let root=document.getElementById('words');root.innerHTML='';arr.forEach(x=>{let d=document.createElement('div');d.className='item';d.innerHTML='<div><b></b><small></small></div><button class="ghost">復習</button>';d.querySelector('b').textContent=x.w;d.querySelector('small').textContent=x.m+' · '+x.level+' · 正 '+rec(x.w).ok+' / 誤 '+rec(x.w).ng;d.querySelector('button').onclick=()=>{mode='choice';wrongOnly=false;deck=[x];idx=0;score=0;document.getElementById('list').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');showQ()};root.append(d)})}
+function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='doshisha-vocab-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();alert('学習データを読み込みました')}catch{alert('ファイルを読み込めませんでした')}};r.readAsText(f)}
+try { stats(); } catch(e) {
+  document.getElementById('total').textContent=vocab.length;
+  console.error('Startup issue:',e);
+}
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import {
+    getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+    getRedirectResult, onAuthStateChanged, signOut, setPersistence,
+    browserLocalPersistence
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCM2Rtd4TqWCVYRiBuzW5p_mQeFH6zLa4w",
+    authDomain: "doshisha-vocab-master.firebaseapp.com",
+    projectId: "doshisha-vocab-master",
+    storageBucket: "doshisha-vocab-master.firebasestorage.app",
+    messagingSenderId: "221990825294",
+    appId: "1:221990825294:web:764c805f0eb9cba633021f"
+  };
+
+  const authApp = initializeApp(firebaseConfig);
+  const auth = getAuth(authApp);
+  const db = getFirestore(authApp);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const statusEl = document.getElementById("authStatus");
+  const messageEl = document.getElementById("authMessage");
+  const loginBtn = document.getElementById("googleLoginBtn");
+  const logoutBtn = document.getElementById("googleLogoutBtn");
+
+  let cloudUser = null;
+  let cloudReady = false;
+  let saveTimer = null;
+  let saveChain = Promise.resolve();
+
+  function mergeProgress(local, remote) {
+    const merged = { ...(remote || {}) };
+    for (const [word, localRecord] of Object.entries(local || {})) {
+      const remoteRecord = merged[word] || {};
+      merged[word] = {
+        ok: Math.max(Number(localRecord?.ok || 0), Number(remoteRecord?.ok || 0)),
+        ng: Math.max(Number(localRecord?.ng || 0), Number(remoteRecord?.ng || 0)),
+        seen: Math.max(Number(localRecord?.seen || 0), Number(remoteRecord?.seen || 0))
+      };
+    }
+    return merged;
+  }
+
+  async function writeCloudProgress(user, snapshot) {
+    const progressRef = doc(db, "users", user.uid, "progress", "main");
+    await setDoc(progressRef, { state: snapshot, updatedAt: serverTimestamp() });
+  }
+
+  window.dvmCloudSave = function (snapshot) {
+    if (!cloudUser || !cloudReady) return;
+    const user = cloudUser;
+    const copy = JSON.parse(JSON.stringify(snapshot || {}));
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveChain = saveChain.then(() => writeCloudProgress(user, copy)).then(() => {
+        if (cloudUser?.uid === user.uid) showMessage("学習記録をクラウドに保存しました。");
+      }).catch((error) => {
+        if (cloudUser?.uid === user.uid) showMessage("クラウド保存に失敗しました。通信状態とFirestoreルールを確認してください：" + (error.message || error.code), true);
+      });
+    }, 500);
+  };
+
+  async function syncWithCloud(user) {
+    cloudUser = user;
+    cloudReady = false;
+    showMessage("学習記録を確認・同期しています…");
+    try {
+      const progressRef = doc(db, "users", user.uid, "progress", "main");
+      const cloudSnap = await getDoc(progressRef);
+      const localState = JSON.parse(safeStore.get("dvm-state") || "{}") || {};
+      if (cloudSnap.exists() && cloudSnap.data()?.state && typeof cloudSnap.data().state === "object") {
+        state = mergeProgress(localState, cloudSnap.data().state);
+      } else {
+        state = localState;
+      }
+      safeStore.set("dvm-state", JSON.stringify(state));
+      stats();
+      await writeCloudProgress(user, state);
+      cloudReady = true;
+      showMessage("同期完了！このGoogleアカウントの学習記録を利用できます。");
+    } catch (error) {
+      cloudReady = false;
+      showMessage("同期できませんでした：" + (error.message || error.code) + "。Firestoreのルールと通信状態を確認してください。", true);
+    }
+  }
+
+  function showMessage(message, isError = false) {
+    messageEl.textContent = message;
+    messageEl.style.color = isError ? "#b91c1c" : "#166534";
+  }
+
+  window.googleLogin = async function () {
+    loginBtn.disabled = true;
+    showMessage("Googleログインを開始しています…");
+    try {
+      await signInWithPopup(auth, provider);
+      showMessage("ログインしました。");
+    } catch (error) {
+      if (error.code === "auth/popup-blocked" ||
+          error.code === "auth/popup-closed-by-user" ||
+          error.code === "auth/operation-not-supported-in-this-environment") {
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectError) {
+          showMessage("ログインできませんでした：" + (redirectError.message || redirectError.code), true);
+        }
+      } else {
+        showMessage("ログインできませんでした：" + (error.message || error.code), true);
+      }
+    } finally {
+      loginBtn.disabled = false;
+    }
+  };
+
+  window.googleLogout = async function () {
+    logoutBtn.disabled = true;
+    try {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        if (cloudUser && cloudReady) {
+          const user = cloudUser;
+          const copy = JSON.parse(JSON.stringify(state || {}));
+          saveChain = saveChain.then(() => writeCloudProgress(user, copy));
+          await saveChain;
+        }
+      }
+      await signOut(auth);
+      showMessage("ログアウトしました。");
+    } catch (error) {
+      showMessage("ログアウトできませんでした：" + (error.message || error.code), true);
+    } finally {
+      logoutBtn.disabled = false;
+    }
+  };
+
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    const redirectResult = await getRedirectResult(auth);
+    if (redirectResult?.user) showMessage("Googleログインしました。");
+  } catch (error) {
+    showMessage("認証の確認中にエラーが発生しました：" + (error.message || error.code), true);
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      statusEl.textContent = "ログイン中：" + (user.displayName || user.email || "Googleアカウント");
+      loginBtn.classList.add("hidden");
+      logoutBtn.classList.remove("hidden");
+    } else {
+      statusEl.textContent = "ログインすると学習記録をクラウドに同期します。";
+      loginBtn.classList.remove("hidden");
+      logoutBtn.classList.add("hidden");
+    }
+  });
+</script>
+
+</body></html>
