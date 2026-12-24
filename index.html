@@ -29,7 +29,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 <section id="home">
  <div class="panel" id="accountPanel">
   <div class="row" style="align-items:center">
-   <div style="flex:2"><b>Googleアカウント</b><p class="muted" id="authStatus" style="margin:5px 0 0">ログインしていません。学習記録のクラウド同期は次の段階で追加します。</p></div>
+   <div style="flex:2"><b>Googleアカウント</b><p class="muted" id="authStatus" style="margin:5px 0 0">ログインすると学習記録をクラウドに同期します。</p></div>
    <button id="googleLoginBtn" type="button" onclick="googleLogin()">Googleでログイン</button>
    <button id="googleLogoutBtn" type="button" class="ghost hidden" onclick="googleLogout()">ログアウト</button>
   </div>
@@ -45,7 +45,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
   <button class="secondary" onclick="start('write',true)">苦手単語・記述<small>意味を自力で思い出す</small></button>
  </div></div>
  <div class="panel"><b>単語リスト</b><p class="muted">収録単語・意味・正答状況を確認できます。</p><div class="row"><button class="ghost" onclick="showList('all')">すべて</button><button class="ghost" onclick="showList('missed')">苦手のみ</button><button class="ghost" onclick="showList('mastered')">習得済み</button></div></div>
- <div class="panel"><b>データの保存・引き継ぎ</b><p class="muted">この試作版は現在のブラウザ内に学習記録を保存します。端末間同期とGoogleログインは、クラウド設定後に有効になります。</p><div class="row"><button class="secondary" onclick="exportData()">学習データを書き出す</button><button class="ghost" onclick="document.getElementById('importFile').click()">データを読み込む</button></div><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
+ <div class="panel"><b>データの保存・引き継ぎ</b><p class="muted">学習記録はブラウザ内に保存され、Googleログイン中はFirestoreにも自動同期されます。</p><div class="row"><button class="secondary" onclick="exportData()">学習データを書き出す</button><button class="ghost" onclick="document.getElementById('importFile').click()">データを読み込む</button></div><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
 </section>
 <section id="quiz" class="hidden">
  <div class="panel">
@@ -88,7 +88,7 @@ const safeStore = {
 let state={};
 try { state=JSON.parse(safeStore.get('dvm-state')||'{}')||{}; } catch(e) { state={}; }
 function rec(w){return state[w]||(state[w]={ok:0,ng:0,seen:0})}
-function save(){safeStore.set('dvm-state',JSON.stringify(state));stats()}
+function save(){safeStore.set('dvm-state',JSON.stringify(state));stats();if(window.dvmCloudSave)window.dvmCloudSave(state)}
 function stats(){document.getElementById('total').textContent=vocab.length;document.getElementById('mastered').textContent=vocab.filter(x=>rec(x.w).ok>=3&&rec(x.w).ng===0).length;document.getElementById('missed').textContent=vocab.filter(x=>rec(x.w).ng>0).length}
 let deck=[],idx=0,mode='choice',wrongOnly=false,current=null,locked=false,score=0;
 function start(m,wrong){mode=m;wrongOnly=wrong;deck=(wrong?vocab.filter(x=>rec(x.w).ng>0):vocab).slice().sort(()=>Math.random()-.5);if(!deck.length){alert('苦手単語はまだありません。通常モードで練習してね。');return}idx=0;score=0;document.getElementById('home').classList.add('hidden');document.getElementById('list').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');document.getElementById('modeLabel').textContent=(wrong?'苦手単語・':'')+(m==='choice'?'四択モード':'記述モード');showQ()}
@@ -117,6 +117,7 @@ try { stats(); } catch(e) {
     getRedirectResult, onAuthStateChanged, signOut, setPersistence,
     browserLocalPersistence
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCM2Rtd4TqWCVYRiBuzW5p_mQeFH6zLa4w",
@@ -129,6 +130,7 @@ try { stats(); } catch(e) {
 
   const authApp = initializeApp(firebaseConfig);
   const auth = getAuth(authApp);
+  const db = getFirestore(authApp);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
 
@@ -136,6 +138,67 @@ try { stats(); } catch(e) {
   const messageEl = document.getElementById("authMessage");
   const loginBtn = document.getElementById("googleLoginBtn");
   const logoutBtn = document.getElementById("googleLogoutBtn");
+
+  let cloudUser = null;
+  let cloudReady = false;
+  let saveTimer = null;
+  let saveChain = Promise.resolve();
+
+  function mergeProgress(local, remote) {
+    const merged = { ...(remote || {}) };
+    for (const [word, localRecord] of Object.entries(local || {})) {
+      const remoteRecord = merged[word] || {};
+      merged[word] = {
+        ok: Math.max(Number(localRecord?.ok || 0), Number(remoteRecord?.ok || 0)),
+        ng: Math.max(Number(localRecord?.ng || 0), Number(remoteRecord?.ng || 0)),
+        seen: Math.max(Number(localRecord?.seen || 0), Number(remoteRecord?.seen || 0))
+      };
+    }
+    return merged;
+  }
+
+  async function writeCloudProgress(user, snapshot) {
+    const progressRef = doc(db, "users", user.uid, "progress", "main");
+    await setDoc(progressRef, { state: snapshot, updatedAt: serverTimestamp() });
+  }
+
+  window.dvmCloudSave = function (snapshot) {
+    if (!cloudUser || !cloudReady) return;
+    const user = cloudUser;
+    const copy = JSON.parse(JSON.stringify(snapshot || {}));
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveChain = saveChain.then(() => writeCloudProgress(user, copy)).then(() => {
+        if (cloudUser?.uid === user.uid) showMessage("学習記録をクラウドに保存しました。");
+      }).catch((error) => {
+        if (cloudUser?.uid === user.uid) showMessage("クラウド保存に失敗しました。通信状態とFirestoreルールを確認してください：" + (error.message || error.code), true);
+      });
+    }, 500);
+  };
+
+  async function syncWithCloud(user) {
+    cloudUser = user;
+    cloudReady = false;
+    showMessage("学習記録を確認・同期しています…");
+    try {
+      const progressRef = doc(db, "users", user.uid, "progress", "main");
+      const cloudSnap = await getDoc(progressRef);
+      const localState = JSON.parse(safeStore.get("dvm-state") || "{}") || {};
+      if (cloudSnap.exists() && cloudSnap.data()?.state && typeof cloudSnap.data().state === "object") {
+        state = mergeProgress(localState, cloudSnap.data().state);
+      } else {
+        state = localState;
+      }
+      safeStore.set("dvm-state", JSON.stringify(state));
+      stats();
+      await writeCloudProgress(user, state);
+      cloudReady = true;
+      showMessage("同期完了！このGoogleアカウントの学習記録を利用できます。");
+    } catch (error) {
+      cloudReady = false;
+      showMessage("同期できませんでした：" + (error.message || error.code) + "。Firestoreのルールと通信状態を確認してください。", true);
+    }
+  }
 
   function showMessage(message, isError = false) {
     messageEl.textContent = message;
@@ -169,6 +232,16 @@ try { stats(); } catch(e) {
   window.googleLogout = async function () {
     logoutBtn.disabled = true;
     try {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        if (cloudUser && cloudReady) {
+          const user = cloudUser;
+          const copy = JSON.parse(JSON.stringify(state || {}));
+          saveChain = saveChain.then(() => writeCloudProgress(user, copy));
+          await saveChain;
+        }
+      }
       await signOut(auth);
       showMessage("ログアウトしました。");
     } catch (error) {
@@ -186,13 +259,16 @@ try { stats(); } catch(e) {
     showMessage("認証の確認中にエラーが発生しました：" + (error.message || error.code), true);
   }
 
-  onAuthStateChanged(auth, (user) => {
+  onAuthStateChanged(auth, async (user) => {
     if (user) {
       statusEl.textContent = "ログイン中：" + (user.displayName || user.email || "Googleアカウント");
       loginBtn.classList.add("hidden");
       logoutBtn.classList.remove("hidden");
+      await syncWithCloud(user);
     } else {
-      statusEl.textContent = "ログインしていません。学習記録のクラウド同期は次の段階で追加します。";
+      cloudUser = null;
+      cloudReady = false;
+      statusEl.textContent = "ログインすると学習記録をクラウドに同期します。";
       loginBtn.classList.remove("hidden");
       logoutBtn.classList.add("hidden");
     }
