@@ -6,7 +6,7 @@
 <style>
 :root{--navy:#172554;--blue:#2563eb;--ink:#172033;--muted:#64748b;--bg:#f4f6fb;--line:#e2e8f0;--green:#15803d;--red:#b91c1c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{position:relative;background:linear-gradient(135deg,#172554,#1d4ed8);color:white;padding:24px 88px 20px 18px}
+header{position:sticky;top:0;z-index:1100;background:linear-gradient(135deg,#172554,#1d4ed8);color:white;padding:calc(24px + env(safe-area-inset-top,0px)) 88px 20px 18px;box-shadow:0 3px 12px #0f172a18}
 header .eyebrow{font-size:11px;letter-spacing:.14em;opacity:.8}h1{font-size:23px;margin:7px 0 4px}header p{margin:0;color:#dbeafe;font-size:12px}
 main{max-width:760px;margin:auto;padding:16px 14px 40px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:0 3px 14px #0f172a08}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f8fafc;border-radius:12px;padding:12px 8px;text-align:center}.stat b{display:block;font-size:22px;color:var(--navy)}.stat span{font-size:11px;color:var(--muted)}
@@ -22,7 +22,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 .candidate-list{display:grid;gap:7px;margin-top:10px}.candidate-row{padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}.candidate-row b{display:block}.candidate-row small{display:block;color:var(--muted);margin-top:3px}.candidate-row .duplicate{color:var(--red);font-weight:650}.candidate-row .ready{color:var(--green);font-weight:650}.hidden{display:none!important}.hintbox{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px;border-radius:10px;margin:10px 0;font-size:13px}.examplebox{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;padding:12px;border-radius:12px;margin-top:10px;font-size:14px;white-space:pre-wrap}
 
 /* Quick navigation drawer */
-#featureMenuButton{position:absolute;z-index:1200;top:54px;right:18px;width:54px;height:54px;border-radius:50%;padding:0;background:rgba(255,255,255,.96);color:#172033;border:1px solid #dbe2ea;box-shadow:0 4px 18px #0f172a24;font-size:25px;display:grid;place-items:center}
+#featureMenuButton{position:fixed;z-index:1200;top:calc(54px + env(safe-area-inset-top,0px));right:18px;width:54px;height:54px;border-radius:50%;padding:0;background:rgba(255,255,255,.96);color:#172033;border:1px solid #dbe2ea;box-shadow:0 4px 18px #0f172a24;font-size:25px;display:grid;place-items:center}
 #featureMenuButton:focus-visible,#homeLogoButton:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
 #featureDrawerBackdrop{position:fixed;inset:0;z-index:1190;background:#0f172a66;opacity:0;pointer-events:none;transition:opacity .2s}
 #featureDrawer{position:fixed;z-index:1195;inset:0 auto 0 0;width:min(88vw,390px);padding:calc(env(safe-area-inset-top,0px) + 76px) 14px calc(env(safe-area-inset-bottom,0px) + 18px);background:#f4f6fb;box-shadow:8px 0 32px #0f172a2b;overflow-y:auto;transform:translateX(-105%);transition:transform .22s ease}
@@ -40,7 +40,7 @@ body.feature-drawer-open #featureDrawerBackdrop{opacity:1;pointer-events:auto}
 #homeLogoButton{display:inline-flex;align-items:center;gap:7px;margin:5px 0 4px;padding:0;background:transparent;color:white;font-size:23px;font-weight:800;letter-spacing:.01em}
 #homeLogoButton .logo-mark{display:inline-grid;place-items:center;width:29px;height:29px;border:2px solid #bfdbfe;border-radius:9px;font-size:15px}
 header h1{display:none}
-@media(min-width:600px){#featureMenuButton{right:22px;top:54px}header{padding-right:100px}#featureDrawer{width:370px}}
+@media(min-width:600px){#featureMenuButton{right:22px;top:calc(54px + env(safe-area-inset-top,0px))}header{padding-right:100px}#featureDrawer{width:370px}}
 @media(min-width:600px){main{padding-top:22px}.word{font-size:38px}}
 </style>
 </head>
